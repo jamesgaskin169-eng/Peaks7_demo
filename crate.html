@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crate — Import and play your music</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f1a16'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23f4ecdc'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23f2762e'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..600&display=swap">
+<style>
+:root{--bg:#17120e;--fg:#f4ecdc;--card:#231d18;--muted:#2b241e;--muted-fg:#b9ad9b;--accent:#332a23;--primary:#f2762e;--border:#3d342c;--danger:#ef6a5b;
+--display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--sans:"Instrument Sans",ui-sans-serif,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:42rem;margin:0 auto;padding:1.5rem 1.25rem 11rem;min-height:100vh}
+header{display:flex;align-items:center;gap:.75rem}
+header svg{width:2.25rem;height:2.25rem;flex-shrink:0}
+.brand{font-family:var(--display);font-size:1.5rem;font-weight:700;letter-spacing:-.02em}
+h1{font-family:var(--display);font-size:2.25rem;font-weight:800;line-height:1.05;letter-spacing:-.02em;margin-top:2.5rem}
+h1 span{color:var(--primary)}
+.lead{color:var(--muted-fg);margin-top:.75rem;max-width:28rem}
+.import{margin-top:1.5rem;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;background:var(--primary);color:var(--bg);padding:1rem 1.5rem;font-family:var(--display);font-size:1.125rem;font-weight:700;box-shadow:0 12px 40px -12px rgba(242,118,46,.55)}
+.import:active{transform:scale(.98)}
+.import:disabled{opacity:.7}
+@media(min-width:640px){.import{width:auto}h1{font-size:3rem}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.libhead{display:flex;align-items:baseline;justify-content:space-between;margin-top:2.5rem}
+h2{font-family:var(--display);font-size:1.25rem;font-weight:700}
+.count{color:var(--muted-fg);font-size:.875rem}
+.empty{margin-top:1rem;border:1px dashed var(--border);border-radius:1.5rem;padding:3rem 1.5rem;text-align:center}
+.empty b{display:block;font-family:var(--display);font-size:1.125rem;font-weight:600}
+.empty p{color:var(--muted-fg);font-size:.875rem;margin-top:.25rem}
+ul{list-style:none;padding:0;margin-top:1rem;display:grid;gap:.5rem}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;border:1px solid var(--border);background:var(--card);border-radius:1rem;padding:.625rem .375rem .625rem .625rem}
+li.active{border-color:rgba(242,118,46,.6);background:var(--accent)}
+.round{width:2.75rem;height:2.75rem;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.round svg{width:1.25rem;height:1.25rem;fill:currentColor}
+.playbtn{background:var(--muted)}
+li.active .playbtn,.big{background:var(--primary);color:var(--bg)}
+.big{width:3rem;height:3rem}
+.del{color:var(--muted-fg)}
+.del:hover{color:var(--danger)}
+.del svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.txt{min-width:0}
+.txt p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title{font-weight:500}
+.sub{color:var(--muted-fg);font-size:.875rem}
+.player{position:fixed;left:0;right:0;bottom:0;border-top:1px solid var(--border);background:rgba(35,29,24,.95);backdrop-filter:blur(12px)}
+.player[hidden]{display:none}
+.pin{max-width:42rem;margin:0 auto;padding:.75rem 1.25rem calc(env(safe-area-inset-bottom) + .75rem)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem}
+.ctrl{display:flex;align-items:center;gap:.25rem}
+.now{font-family:var(--display);font-weight:600}
+.seek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.75rem;margin-top:.5rem;font-size:.75rem;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+.seek input{width:100%;height:1.5rem;accent-color:var(--primary)}
+.toast{position:fixed;top:1rem;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);border-radius:.875rem;padding:.75rem 1rem;font-size:.875rem;max-width:calc(100% - 2rem);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#f4ecdc"/><circle cx="32" cy="32" r="21" fill="none" stroke="#17120e" stroke-width="2"/><circle cx="32" cy="32" r="11" fill="#f2762e"/><circle cx="32" cy="32" r="3" fill="#17120e"/></svg>
+    <span class="brand">Crate</span>
+  </header>
+  <main>
+    <h1>Your music,<br><span>all in one crate.</span></h1>
+    <p class="lead">Import MP3s and other song files from this device, then play them here any time. Songs stay saved in this browser.</p>
+    <input id="file" class="sr-only" type="file" multiple aria-label="Choose music files" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac,.weba">
+    <button id="import" class="import" type="button">+ Import music</button>
+    <section aria-labelledby="lib">
+      <div class="libhead"><h2 id="lib">Library</h2><span id="count" class="count">0 songs</span></div>
+      <div id="empty" class="empty"><b>Your crate is empty</b><p>Tap "Import music" and pick a song file to get started.</p></div>
+      <ul id="list"></ul>
+    </section>
+  </main>
+</div>
+<audio id="audio" preload="metadata"></audio>
+<div id="player" class="player" role="region" aria-label="Now playing" hidden>
+  <div class="pin">
+    <div class="prow">
+      <div class="txt"><p id="nowTitle" class="now"></p><p id="nowArtist" class="sub"></p></div>
+      <div class="ctrl">
+        <button id="prev" class="round" type="button" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button id="toggle" class="round big" type="button" aria-label="Play"></button>
+        <button id="next" class="round" type="button" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+    </div>
+    <div class="seek"><span id="pos">0:00</span><input id="seek" type="range" aria-label="Seek" min="0" max="1" step="1" value="0"><span id="len">0:00</span></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+(function () {
+  var MAX_BYTES = 50 * 1024 * 1024;
+  var EXTENSIONS = ["mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac", "weba"];
+  var PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>';
+  var PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+  var TRASH = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+  var $ = function (id) { return document.getElementById(id); };
+  var audio = $("audio"), songs = [], currentId = null, currentUrl = null, db = null, toastTimer = 0;
+
+  function toast(message) {
+    var el = $("toast");
+    el.textContent = message; el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 3500);
+  }
+  function fmt(s) {
+    if (!isFinite(s) || s <= 0) return "0:00";
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function ext(name) { var d = name.lastIndexOf("."); return d <= 0 ? "" : name.slice(d + 1).toLowerCase(); }
+  function check(file) {
+    if (EXTENSIONS.indexOf(ext(file.name)) < 0) return "This isn't a music file. Try an MP3, M4A, WAV, OGG or FLAC.";
+    if (file.size <= 0) return "This file is empty.";
+    if (file.size > MAX_BYTES) return "This file is larger than 50 MB.";
+    return null;
+  }
+  function parseName(name) {
+    var d = name.lastIndexOf(".");
+    var base = (d > 0 ? name.slice(0, d) : name).replace(/_/g, " ").trim();
+    var i = base.indexOf(" - ");
+    if (i > 0) {
+      var artist = base.slice(0, i).trim(), title = base.slice(i + 3).trim();
+      if (artist && title) return { title: title, artist: artist };
+    }
+    return { title: base || "Untitled", artist: "" };
+  }
+  function readDuration(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), probe = new Audio();
+      var done = function (s) { URL.revokeObjectURL(url); resolve(isFinite(s) && s > 0 ? Math.round(s) : 0); };
+      probe.preload = "metadata";
+      probe.onloadedmetadata = function () { done(probe.duration); };
+      probe.onerror = function () { done(0); };
+      probe.src = url;
+    });
+  }
+
+  // Songs are kept in this browser's own storage (IndexedDB).
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open("crate", 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore("songs", { keyPath: "id" }); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function tx(mode, work) {
+    return new Promise(function (resolve, reject) {
+      var t = db.transaction("songs", mode), result = work(t.objectStore("songs"));
+      t.oncomplete = function () { resolve(result.result); };
+      t.onerror = t.onabort = function () { reject(t.error); };
+    });
+  }
+  function loadSongs() {
+    return tx("readonly", function (s) { return s.getAll(); }).then(function (rows) {
+      songs = rows.sort(function (a, b) { return b.addedAt - a.addedAt; });
+    });
+  }
+
+  function render() {
+    var list = $("list");
+    list.textContent = "";
+    $("empty").hidden = songs.length > 0;
+    $("count").textContent = songs.length + (songs.length === 1 ? " song" : " songs");
+    songs.forEach(function (song) {
+      var active = song.id === currentId, li = document.createElement("li");
+      if (active) li.className = "active";
+      var play = document.createElement("button");
+      play.type = "button"; play.className = "round playbtn";
+      play.setAttribute("aria-label", (active && !audio.paused ? "Pause " : "Play ") + song.title);
+      play.innerHTML = active && !audio.paused ? PAUSE : PLAY;
+      play.onclick = function () { playSong(song); };
+      var txt = document.createElement("div"); txt.className = "txt";
+      var t = document.createElement("p"); t.className = "title"; t.textContent = song.title;
+      var s = document.createElement("p"); s.className = "sub";
+      s.textContent = [song.artist, fmt(song.duration)].filter(Boolean).join(" · ");
+      txt.append(t, s);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "round del"; del.innerHTML = TRASH;
+      del.setAttribute("aria-label", "Remove " + song.title);
+      del.onclick = function () { removeSong(song); };
+      li.append(play, txt, del);
+      list.append(li);
+    });
+    var current = songs.find(function (x) { return x.id === currentId; });
+    $("player").hidden = !current;
+    if (current) {
+      $("nowTitle").textContent = current.title;
+      $("nowArtist").textContent = current.artist || "Unknown artist";
+      $("toggle").innerHTML = audio.paused ? PLAY : PAUSE;
+      $("toggle").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
+    }
+  }
+
+  function playSong(song) {
+    if (song.id === currentId) {
+      if (audio.paused) audio.play(); else audio.pause();
+      return;
+    }
+    if (currentUrl) URL.revokeObjectURL(currentUrl);
+    currentUrl = URL.createObjectURL(song.file);
+    currentId = song.id;
+    audio.src = currentUrl;
+    $("seek").max = Math.max(song.duration, 1); $("seek").value = 0;
+    $("len").textContent = fmt(song.duration); $("pos").textContent = "0:00";
+    audio.play().catch(function () { toast("This song couldn't be played."); });
+    render();
+  }
+  function step(offset) {
+    if (!songs.length) return;
+    var i = songs.findIndex(function (x) { return x.id === currentId; });
+    var next = songs[(i + offset + songs.length) % songs.length];
+    if (next.id === currentId) { audio.currentTime = 0; audio.play(); } else playSong(next);
+  }
+  function removeSong(song) {
+    if (!confirm('Remove "' + song.title + '" from your crate?')) return;
+    tx("readwrite", function (s) { return s.delete(song.id); }).then(function () {
+      if (song.id === currentId) { audio.pause(); audio.removeAttribute("src"); currentId = null; }
+      return loadSongs();
+    }).then(function () { render(); toast('Removed "' + song.title + '"'); })
+      .catch(function () { toast("That song couldn't be removed."); });
+  }
+
+  async function importFiles(files) {
+    var button = $("import"), added = 0;
+    button.disabled = true;
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      button.textContent = "Importing " + (i + 1) + " of " + files.length + "…";
+      var problem = check(file);
+      if (problem) { toast(file.name + ": " + problem); continue; }
+      try {
+        var name = parseName(file.name);
+        var row = { id: Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2),
+          title: name.title, artist: name.artist, duration: await readDuration(file),
+          addedAt: Date.now() + i, file: file };
+        await tx("readwrite", function (s) { return s.put(row); });
+        added++;
+      } catch (e) {
+        toast(file.name + ": couldn't be imported. Your browser storage may be full.");
+      }
+    }
+    await loadSongs(); render();
+    button.disabled = false; button.textContent = "+ Import music";
+    if (added) toast(added === 1 ? "1 song imported" : added + " songs imported");
+  }
+
+  $("import").onclick = function () { $("file").click(); };
+  $("file").onchange = function (e) {
+    var files = Array.from(e.target.files || []); e.target.value = "";
+    if (files.length) importFiles(files);
+  };
+  $("toggle").onclick = function () { if (audio.paused) audio.play(); else audio.pause(); };
+  $("prev").onclick = function () { step(-1); };
+  $("next").onclick = function () { step(1); };
+  $("seek").oninput = function (e) { audio.currentTime = Number(e.target.value); };
+  audio.onplay = audio.onpause = render;
+  audio.onended = function () { step(1); };
+  audio.ontimeupdate = function () { $("seek").value = audio.currentTime; $("pos").textContent = fmt(audio.currentTime); };
+  audio.ondurationchange = function () {
+    if (isFinite(audio.duration) && audio.duration > 0) { $("seek").max = audio.duration; $("len").textContent = fmt(audio.duration); }
+  };
+
+  openDb().then(function (d) { db = d; return loadSongs(); }).then(render).catch(function () {
+    toast("This browser can't save songs here. Try opening the file in Chrome or Safari.");
+  });
+})();
+</script>
+</body>
+</html>
